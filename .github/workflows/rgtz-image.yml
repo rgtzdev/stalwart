@@ -37,6 +37,10 @@ jobs:
         with:
           context: .
           platforms: linux/arm64
+          # Fat LTO with one codegen unit OOMs the 16 GB arm runner since 0.16.2x.
+          build-args: |
+            LTO=thin
+            CODEGEN_UNITS=8
           push: true
           tags: |
             ${{ steps.meta.outputs.latest }}
