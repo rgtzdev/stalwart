@@ -4,7 +4,7 @@ name: rgtz image
 
 on:
   push:
-    branches: [rgtz-mail]
+    branches: [rgtz-mail, 'rgtz-mail-*']
     paths-ignore: ["**.md"]
   workflow_dispatch:
 
@@ -30,6 +30,8 @@ jobs:
         run: |
           echo "version=$(grep -m1 '^version' crates/main/Cargo.toml | sed 's/.*"\(.*\)"/\1/')" >> "$GITHUB_OUTPUT"
           echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # :rgtz (what a fresh box pulls) moves only from rgtz-mail; other branches get versioned tags only.
+          if [ "$GITHUB_REF" = refs/heads/rgtz-mail ]; then echo "latest=ghcr.io/${{ github.repository_owner }}/stalwart:rgtz" >> "$GITHUB_OUTPUT"; fi
 
       - uses: docker/build-push-action@v6
         with:
@@ -37,7 +39,8 @@ jobs:
           platforms: linux/arm64
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/stalwart:rgtz
+            ${{ steps.meta.outputs.latest }}
+            ghcr.io/${{ github.repository_owner }}/stalwart:rgtz-${{ steps.meta.outputs.version }}
             ghcr.io/${{ github.repository_owner }}/stalwart:${{ steps.meta.outputs.version }}-rgtz.${{ steps.meta.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
